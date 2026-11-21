@@ -116,10 +116,10 @@ Parameters:
 
   InferenceAddonVersion:
     Type: String
-    Default: v2.1.0-eksbuild.1
+    Default: v3.0.0-eksbuild.1
     Description: >-
       HyperPod Inference add-on version. The Inference Gateway needs v2.0.0-eksbuild.2
-      or later.
+      or later. v3.0.0-eksbuild.1 is the version this sample was last validated with.
 
   ModelNamespace:
     Type: String
