@@ -106,6 +106,7 @@ Each operations project has its own AGENT.md file with specific guidance:
 - **MCP**: Model Context Protocol implementations
 
 ### Demo Applications
+- **customer-support-agent**: Three GenAI apps (RAG chat, fine-tuned triage, tool-using refund agent) over one governed data product in SageMaker Unified Studio. Shows the drift that breaks them, the evaluation gate that holds a rollout, and the cost levers. Notebooks 00 to 03 run locally with no AWS account and no spend
 - **health-app**: Healthcare AI application with full-stack implementation
 - **travel-app**: Travel planning application with AI recommendations
 

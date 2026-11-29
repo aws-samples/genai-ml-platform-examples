@@ -1,0 +1,35 @@
+# Runtime dependencies for the AIM363 demo.
+#
+#   python3 -m pip install -r requirements.txt
+#
+# Floors rather than exact pins: this has to keep working inside a SMUS JupyterLab kernel
+# whose versions we do not control, and pinning exactly would manufacture a conflict where
+# there currently is none.
+
+# Materialising the structured tables (customer_profiles, triage_labels) to parquet.
+pandas>=2.0
+pyarrow>=14.0
+
+# AWS mode only (DEMO_MODE=aws). Imported lazily, so local mode never needs it -- but it
+# is standard in a SMUS kernel and cheap to install, so it is declared rather than optional.
+boto3>=1.34
+
+# NOT listed on purpose:
+#
+#   sagemaker   Only needed to LAUNCH a real fine-tune (DEMO_LAUNCH_TRAINING=1) or to
+#               deploy the triage endpoint (DEMO_DEPLOY_TRIAGE=1).
+#               training.py and apps.py import it lazily inside those branches precisely
+#               so the plan-only paths work without it. Listing it would push a heavy
+#               dependency onto everyone running the local rehearsal. Install it in the
+#               SMUS kernel when you actually intend to train or deploy:
+#
+#                   pip install 'sagemaker>=2.198,<3'
+#
+#               PIN THE MAJOR VERSION. Both call sites use the v2 JumpStart classes
+#               (sagemaker.jumpstart.model.JumpStartModel, .estimator.JumpStartEstimator),
+#               and SDK v3 removed the sagemaker.jumpstart namespace entirely in favour of
+#               ModelBuilder.from_jumpstart_config(...). An unpinned install resolves to
+#               v3 and fails with "No module named 'sagemaker.jumpstart'".
+#
+# Nothing else is required. build_notebooks.py and local_checks.py are dependency-free, and
+# the local rehearsal (notebooks 00-03) needs only pandas + pyarrow.
