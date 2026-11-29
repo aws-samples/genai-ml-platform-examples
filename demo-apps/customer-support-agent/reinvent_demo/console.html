@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AnyCompany Customer Support Agent</title>
+<!--
+  The AIM363 demo console. Built by reinvent_demo/demo_console.py, which inlines the
+  demo feed into the single placeholder in the script block near the end of this file.
+  That placeholder is the only thing substituted, and it must appear exactly once: this
+  comment used to name it literally, so the build replaced it here too and wrote the
+  whole feed twice, doubling the file. An HTML comment also ends at its first closing
+  sequence, and the feed carries raw model output, so a feed value containing that
+  sequence would end this comment early and spill megabytes of JSON onto the screen as
+  text. Do not write either token in this comment, including as an example: a test
+  counts comment openings against closings for exactly that reason.
+
+  Three rules this file follows, because an audience cannot audit a screen:
+
+  1. It RENDERS. Every figure shown comes from the feed's `fmt` string, which
+     `evidence.Metric.fmt` produced in the notebook. There is no arithmetic and no
+     re-formatting of a measured value anywhere below.
+  2. It says where a number came from, and when it has none. A beat with no captured
+     records says which records are missing and why, and never falls back to a plausible
+     value.
+  3. Every value out of the feed reaches the screen as text, through textContent. Those
+     values include raw model output and retrieved passage text, and a screen that turns
+     them into markup is a screen that can be made to say anything.
+
+  tests/test_demo_console.py greps this file for violations of all three, so keep the
+  prose above free of the very tokens it forbids.
+
+  No network: no CDN, no font fetch, no XHR. Opens from the filesystem by double-click,
+  which is one less thing to fail during a recording.
+-->
+<style>
+  :root {
+    --bg: #0b1016;
+    --panel: #141b24;
+    --panel-2: #1b242f;
+    --line: #2a3644;
+    --ink: #e8eef5;
+    --ink-dim: #93a4b8;
+    --ink-faint: #64748b;
+    --bad: #f87171;
+    --good: #4ade80;
+    --warn: #fbbf24;
+    --accent: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ---------- chrome ---------- */
+  header {
+    display: flex; align-items: center; gap: 20px;
+    padding: 14px 28px; border-bottom: 1px solid var(--line);
+    background: var(--panel); flex: 0 0 auto;
+  }
+  .brand { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+  .brand span { color: var(--ink-faint); font-weight: 400; }
+  nav { display: flex; gap: 6px; margin-left: auto; }
+  nav button {
+    background: transparent; color: var(--ink-dim); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 13px; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  nav button:hover { color: var(--ink); border-color: var(--ink-faint); }
+  nav button[aria-current="true"] {
+    background: var(--accent); border-color: var(--accent); color: #07121f; font-weight: 600;
+  }
+
+  /* A rehearsal run must never be mistaken for model evidence. */
+  .rehearsal {
+    flex: 0 0 auto; background: #3b2d08; border-bottom: 1px solid #70551a;
+    color: #fde68a; padding: 9px 28px; font-size: 13.5px;
+  }
+  .rehearsal b { color: #fef3c7; }
+
+  main { flex: 1 1 auto; overflow-y: auto; padding: 30px 28px 20px; }
+  .scene { max-width: 1320px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 7px 0 6px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--ink-dim); font-size: 16px; max-width: 76ch; margin: 0 0 24px; }
+
+  /* ---------- panels ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .panel.bad { border-color: #6b2e2e; }
+  .panel.good { border-color: #2a5c3c; }
+  .panel h2 {
+    font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 0 0 3px; font-weight: 600;
+  }
+  .panel .backend { font-size: 12.5px; color: var(--ink-faint); margin-bottom: 14px; }
+  .verdict { font-size: 25px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -.01em; }
+  /* Colour marks which data the app read, never whether its answer was right. */
+  .reads {
+    display: inline-block; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 20px; margin-bottom: 11px; font-weight: 600;
+  }
+  .reads.good { color: var(--good); background: #10291b; border: 1px solid #2a5c3c; }
+  .reads.bad { color: var(--bad); background: #2a1414; border: 1px solid #6b2e2e; }
+  .verdict-sub { color: var(--ink-dim); font-size: 14px; margin-bottom: 16px; }
+
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; margin: 0; }
+  .kv dt { color: var(--ink-faint); }
+  .kv dd { margin: 0; word-break: break-word; }
+
+  .readfrom {
+    margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line);
+    font-size: 12.5px; color: var(--ink-faint);
+  }
+  .readfrom .label { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+  .readfrom .uri { color: var(--ink-dim); word-break: break-all; display: block; margin-top: 5px; }
+
+  .quote {
+    background: var(--panel-2); border-left: 3px solid var(--line);
+    padding: 11px 14px; border-radius: 0 6px 6px 0; font-size: 14px;
+    color: var(--ink-dim); margin: 0 0 16px;
+  }
+
+  /* ---------- numbers ---------- */
+  .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .fig { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 17px 19px; }
+  .fig .name { font-size: 13px; color: var(--ink-dim); margin-bottom: 12px; }
+  .fig .pair { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
+  .fig .was { font-size: 19px; color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .fig .flat-sm { font-size: 19px; color: var(--ink-dim); }
+  .fig .arrow { color: var(--ink-faint); }
+  .fig .now { font-size: 29px; font-weight: 600; color: var(--good); letter-spacing: -.02em; }
+  .fig .only { font-size: 29px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+  .fig .regressed { font-size: 29px; font-weight: 600; color: var(--bad); letter-spacing: -.02em; }
+  .fig .note { font-size: 12px; color: var(--ink-faint); margin-top: 9px; }
+  .fig .detail { font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+
+  table.board { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.board th {
+    text-align: left; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ink-faint); padding: 0 12px 9px; font-weight: 600; border-bottom: 1px solid var(--line);
+  }
+  table.board td { padding: 10px 12px; border-bottom: 1px solid #1d2733; }
+  table.board td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.board td.was { color: var(--bad); }
+  table.board td.now { color: var(--good); font-weight: 600; }
+  table.board td.note { color: var(--ink-faint); font-size: 13px; }
+  /* The explanation under a regressed row: indented, no rule above it, so it reads as
+     a continuation of that row rather than as a row of its own. */
+  table.board tr.why td {
+    border-bottom: 1px solid #1d2733; padding: 0 12px 10px 28px;
+    font-size: 12.5px; line-height: 1.5; white-space: normal;
+  }
+
+  ul.findings { list-style: none; padding: 0; margin: 0; }
+  ul.findings li {
+    display: grid; grid-template-columns: auto 1fr; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #1d2733; font-size: 14.5px;
+  }
+  ul.findings .mark { font-weight: 700; font-size: 13px; }
+  ul.findings .mark.good { color: var(--good); }
+  ul.findings .mark.bad { color: var(--bad); }
+  ul.findings .mark.partial { color: var(--warn); }
+  ul.findings .detail { color: var(--ink-faint); font-size: 13px; margin-top: 2px; }
+
+  /* ---------- notices ---------- */
+  .notice {
+    border: 1px dashed var(--line); border-radius: 8px; padding: 13px 16px;
+    font-size: 13.5px; color: var(--ink-dim); background: #10171f;
+  }
+  .notice.illustrative { border-color: #6b5a1a; color: #e8d9a8; background: #1d1a0e; }
+  .notice.absent { border-color: #5b3a3a; color: #e5b9b9; background: #1d1313; }
+  .notice .t {
+    display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 11px;
+    margin-bottom: 6px; opacity: .85;
+  }
+  .notice ul { margin: 7px 0 0; padding-left: 20px; }
+  .notice li { margin: 3px 0; }
+
+  .handoff { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 17px 20px; }
+  .handoff h3 { margin: 0 0 4px; font-size: 14px; }
+  .handoff p { margin: 0 0 9px; color: var(--ink-dim); font-size: 13.5px; }
+  .handoff ol { margin: 0; padding-left: 20px; color: var(--ink-dim); font-size: 13.5px; }
+  .handoff ol li { margin: 4px 0; }
+  .handoff code { color: var(--ink); background: #0d141c; padding: 1px 5px; border-radius: 3px; font-size: 12.5px; }
+
+  .stack { display: grid; gap: 18px; }
+  .section-label {
+    font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 26px 0 11px; font-weight: 600;
+  }
+
+  /* One line, and it stays one line. `flex-wrap: wrap` let the absolute state-dir
+     paths push this to two or three rows and eat the bottom of the screen. */
+  footer {
+    flex: 0 0 auto; border-top: 1px solid var(--line); background: var(--panel);
+    padding: 7px 28px; font-size: 11.5px; color: var(--ink-faint);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  footer .k { color: #475569; }
+  footer .sep { color: #334155; padding: 0 9px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">AnyCompany &nbsp;<span>Customer Support Agent</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<div class="rehearsal" id="rehearsal" hidden></div>
+
+<main><div class="scene" id="scene"></div></main>
+
+<footer id="prov"></footer>
+
+<script type="application/json" id="feed">__DEMO_FEED_JSON__</script>
+<script>
+"use strict";
+
+const FEED = JSON.parse(document.getElementById("feed").textContent);
+
+/* ---------------------------------------------------------------------------
+   DOM helpers. textContent only: feed values include raw model output and
+   retrieved passage text, and that must never be parsed as markup.
+   --------------------------------------------------------------------------- */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null && text !== "") n.textContent = String(text);
+  return n;
+}
+function add(parent, ...kids) { kids.forEach(k => k && parent.appendChild(k)); return parent; }
+
+function kv(pairs) {
+  const dl = el("dl", "kv");
+  for (const [k, v] of pairs) {
+    if (v === undefined || v === null || v === "") continue;
+    add(dl, el("dt", null, k), el("dd", "mono", v));
+  }
+  return dl;
+}
+
+/** A beat with no records says what is missing and why. It never shows a number. */
+function absent(title, lines) {
+  const n = el("div", "notice absent");
+  add(n, el("span", "t", title));
+  const ul = el("ul");
+  lines.forEach(l => add(ul, el("li", null, l)));
+  return add(n, ul);
+}
+
+function illustrative(text) {
+  const n = el("div", "notice illustrative");
+  add(n, el("span", "t", "Illustrative"), el("div", null, text));
+  return n;
+}
+
+function handoff(title, lede, steps) {
+  const h = el("div", "handoff");
+  add(h, el("h3", null, title), el("p", null, lede));
+  const ol = el("ol");
+  steps.forEach(s => {
+    const li = el("li");
+    // Steps are authored here, not fed in, so the code spans are safe to build.
+    s.split("`").forEach((part, i) => add(li, i % 2 ? el("code", null, part) : document.createTextNode(part)));
+    add(ol, li);
+  });
+  return add(h, ol);
+}
+
+/* ---------------------------------------------------------------------------
+   Feed access. Selection and lookup only.
+   --------------------------------------------------------------------------- */
+const ROWS = {};
+FEED.scoreboard.rows.forEach(r => { ROWS[r.key] = r; });
+
+const MOMENTS = FEED.moments;
+
+/**
+ * How many records the RUN captured, not how many this file carries.
+ *
+ * `demo_feed.cap_moments` trims each list for file size, because the console renders one
+ * record per beat and a live pass captures hundreds. It leaves `moment_counts` behind so
+ * every count on screen still describes the run. Falls back to the list length for a feed
+ * built without the cap.
+ */
+function momentCount(name) {
+  const counts = FEED.moment_counts;
+  if (counts && typeof counts[name] === "number") return counts[name];
+  return (MOMENTS[name] || []).length;
+}
+
+/**
+ * The figure card for one scoreboard row. Renders `fmt`; computes nothing.
+ *
+ * `opts.phase` renders ONE side. Beat 1 asks for `current`, because its job is to
+ * establish the fragmented world: an arrow to a governed 100% on that screen answers
+ * the question the beat exists to ask, and spends Beat 5's payoff thirty seconds in.
+ */
+function figure(key, opts) {
+  const o = opts || {};
+  const row = ROWS[key];
+  if (!row) {
+    return absent("Figure not recorded", [
+      "Scoreboard key `" + key + "` is not in the feed.",
+      "Run the notebook that records it, then re-export the feed."
+    ]);
+  }
+  const card = el("div", "fig");
+  add(card, el("div", "name", o.name || row.label));
+  if (o.phase) {
+    const side = row[o.phase];
+    if (!side) {
+      // Never fall back to the other phase. A missing current record that rendered the
+      // governed number would put the fix on the problem screen, silently, and the
+      // number would be right -- for the wrong world.
+      add(card, el("div", "detail",
+        "No " + o.phase + "-state record for this figure. It is not filled in from the " +
+        "other phase."));
+      return card;
+    }
+    add(card, add(el("div", "pair"), el("span", "only", side.fmt)));
+    // `row.note` is withheld on purpose: it describes the move between the two phases
+    // ("improved"), which is not a fact about the single number on this card.
+    if (side.detail) add(card, el("div", "detail", side.detail));
+    return card;
+  }
+  const pair = el("div", "pair");
+  if (row.current && row.governed) {
+    // Same rule as the Beat 5 table: colour follows evidence's note, so a regression
+    // cannot render as a win and an unchanged row is not painted as a failure.
+    const note = row.note || "";
+    const improved = note.startsWith("improved");
+    const regressed = note.startsWith("regressed");
+    add(pair,
+      el("span", improved ? "was" : "flat-sm", row.current.fmt),
+      el("span", "arrow", "\u2192"),
+      el("span", improved ? "now" : regressed ? "regressed" : "only", row.governed.fmt));
+  } else if (row.governed) {
+    add(pair, el("span", "only", row.governed.fmt));
+  } else if (row.current) {
+    add(pair, el("span", "only", row.current.fmt));
+  }
+  add(card, pair);
+  if (row.note) add(card, el("div", "note", row.note));
+  // `detail` is the notebook's own caveat on the number. It is shown, not trimmed.
+  const detail = (row.governed && row.governed.detail) || (row.current && row.current.detail);
+  if (detail) add(card, el("div", "detail", detail));
+  if (!row.current && row.governed) {
+    add(card, el("div", "detail", "No current-state record: the fragmented world did not measure this."));
+  }
+  return card;
+}
+
+function findingsFor(key) { return FEED.scoreboard.findings.filter(f => f.key === key); }
+
+/**
+ * A labelled findings section that explains itself when empty.
+ *
+ * The qualitative rows (one source vs three copies, how drift surfaced, freshness) are
+ * written by `scenario.py`, which the local notebooks 00 to 02 drive. An aws-mode state
+ * dir therefore has metrics and no findings -- measured on the real `.demo_state`: 28
+ * metrics, 0 findings -- and rendering the section header over nothing looked like the
+ * page had failed rather than like the records were not recorded.
+ */
+function findingSection(label, findings, whereFrom) {
+  const frag = document.createDocumentFragment();
+  add(frag, el("div", "section-label", label));
+  if (findings.length) {
+    add(frag, findingList(findings));
+  } else {
+    add(frag, el("div", "notice",
+      "No qualitative findings in this feed. These rows are recorded by the local " +
+      "notebooks (" + whereFrom + "); a feed built from an aws-mode run carries the " +
+      "measured figures without them. Feed mode: " + FEED.mode + "."));
+  }
+  return frag;
+}
+
+function findingList(findings) {
+  const ul = el("ul", "findings");
+  findings.forEach(f => {
+    const li = el("li");
+    const mark = el("span", "mark " + f.outcome.toLowerCase(),
+                    f.outcome === "GOOD" ? "OK" : f.outcome === "BAD" ? "BAD" : "~");
+    const body = el("div");
+    add(body, el("div", null, f.claim));
+    if (f.detail) add(body, el("div", "detail", f.phase + ": " + f.detail));
+    add(li, mark, body);
+    add(ul, li);
+  });
+  return ul;
+}
+
+/* ---------------------------------------------------------------------------
+   Beat 1: one product, two apps, two answers.
+
+   A `divergence` record holds both halves of the beat in one artifact: the product, the
+   ticket, and each app's own answer with the stored version it read. Whichever run wrote
+   it -- the AWS pass in notebook 05, from two real Bedrock calls, or local notebook 00,
+   from rule-based stand-ins -- every field below is copied from the record.
+
+   The two verdicts are not compared here. `agree` was computed when the record was
+   written, and an answer that could not be read made it null rather than a mismatch, so
+   this screen can report three outcomes and does not have to guess at a fourth.
+   --------------------------------------------------------------------------- */
+const DIVERGENCE = MOMENTS.divergence || [];
+const TRIAGE_PAIRS = FEED.triage_divergence || [];
+
+const APP_NAMES = {
+  chat: "Chat assistant", refund: "Refund agent", triage: "Ticket triage"
+};
+const APP_VERDICTS = {
+  chat: ["Returnable", "Not returnable"],
+  refund: ["Refund approved", "Refund denied"],
+  triage: ["Returnable", "Not returnable"]
+};
+
+function appName(app) { return APP_NAMES[app] || app || "App"; }
+
+/** The app's own answer in words. An unreadable answer says so; it is not a "no". */
+function verdictText(side) {
+  if (side.verdict === null || side.verdict === undefined) return "Could not be read";
+  const words = APP_VERDICTS[side.app] || ["Yes", "No"];
+  return side.verdict ? words[0] : words[1];
+}
+
+/**
+ * Pick the record to render: a live disagreement first, a rehearsal one last.
+ *
+ * The ordering discards nothing. An agreement and an unreadable answer still render,
+ * and `divergenceNote` names which of the three the audience is looking at. A selector
+ * that quietly skipped to the next record until it found a disagreement would make this
+ * beat look guaranteed, and it is measured -- 431 of the 500 rewritten products flip the
+ * refund verdict, so the other 69 are real and allowed on screen.
+ *
+ * Equal records are broken by recency, newest first. Moments accumulate across runs
+ * while the scoreboard is overwritten by the latest one, so a stable sort left this pane
+ * showing an earlier run's pair above figures from the current run. The two came from
+ * different passes and nothing on screen said so.
+ */
+function beat1Divergence() {
+  if (!DIVERGENCE.length) return null;
+  const rank = d => (d.from_rehearsal ? 2 : 0) + (d.agree === false ? 0 : 1);
+  return DIVERGENCE.slice().sort((a, b) =>
+    rank(a) - rank(b) || String(b.ts || "").localeCompare(String(a.ts || "")))[0];
+}
+
+/** The later of the two stored versions, for colour only. Empty when they match. */
+function laterVersion(d) {
+  if (!d.versions_differ) return "";
+  const l = (d.left || {}).source_version || "";
+  const r = (d.right || {}).source_version || "";
+  return l > r ? l : r;
+}
+
+function divergencePane(side, later) {
+  const cls = !later ? "" : side.source_version === later ? "good" : "bad";
+  const panel = el("div", cls ? "panel " + cls : "panel");
+  add(panel,
+    el("h2", null, appName(side.app)),
+    el("div", "backend", side.reads ? "reads " + side.reads
+                                    : "what it reads was not recorded"));
+  if (cls) {
+    // Colour encodes which stored version the app read, never which answer is right.
+    // Which answer the data supports is the scoreboard's job, below.
+    add(panel, el("div", "reads " + cls,
+      cls === "good" ? "reading the current version (" + side.source_version + ")"
+                     : "reading an older copy (" + side.source_version + ")"));
+  }
+  add(panel, el("div", "verdict", verdictText(side)));
+  // The app's own message, verbatim. Not summarised: the wording is the evidence.
+  if (side.detail) add(panel, el("div", "verdict-sub", "\u201c" + side.detail + "\u201d"));
+  // The raw recorded value, under the words. One row, because the lines above already
+  // say what this app reads, and a pane that restates itself three times is a pane an
+  // audience stops reading. The version row appears only when no badge carried it.
+  const raw = [["recorded answer", side.verdict === null || side.verdict === undefined
+                  ? "could not be read" : String(side.verdict)]];
+  if (!cls) raw.unshift(["source version", side.source_version || "(not recorded)"]);
+  add(panel, kv(raw));
+  return panel;
+}
+
+/** What this particular record shows. Three outcomes, each said out loud. */
+function divergenceNote(d) {
+  const l = d.left || {}, r = d.right || {};
+  if (d.agree === null) {
+    const unread = [l, r].filter(s => s.verdict === null || s.verdict === undefined)
+                         .map(s => appName(s.app));
+    return { t: "One answer could not be read",
+      body: unread.join(" and ") + " returned something that could not be read as a yes " +
+            "or a no, so there is no disagreement to claim on this product. An answer " +
+            "that cannot be read counts as a miss, never as agreement." };
+  }
+  if (d.agree === true && d.versions_differ) {
+    return { t: "These two agreed",
+      body: "Both apps answered \u201c" + verdictText(l) + "\u201d even though they read " +
+            "different stored versions (" + (l.source_version || "?") + " and " +
+            (r.source_version || "?") + "). A stale copy does not change every answer, " +
+            "which is why the figure below is a measured rate rather than a demonstration." };
+  }
+  if (d.agree === true) {
+    return { t: "These two agreed",
+      body: "Both apps answered \u201c" + verdictText(l) + "\u201d from the same stored " +
+            "version (" + (l.source_version || "?") + "), so there was nothing here to " +
+            "diverge from." };
+  }
+  if (!d.versions_differ) {
+    return { t: "They disagree, and the stored version does not explain it",
+      body: "Both apps read version " + (l.source_version || "?") + ", so this " +
+            "disagreement is not the drift this demo is about. It is on screen because " +
+            "it is what the run recorded." };
+  }
+  return { t: "Why they disagree",
+    body: appName(l.app) + " answered \u201c" + verdictText(l) + "\u201d reading " +
+          (l.reads || "its own source") + " at " + l.source_version + ". " +
+          appName(r.app) + " answered \u201c" + verdictText(r) + "\u201d reading " +
+          (r.reads || "its own source") + " at " + r.source_version + ". One product, " +
+          "two stored versions, two confident answers. Neither app can tell that the " +
+          "other exists." };
+}
+
+function renderDivergence(root, d) {
+  if (d.from_rehearsal) {
+    const n = el("div", "notice illustrative");
+    add(n, el("span", "t", "From the local rehearsal"),
+      el("div", null,
+        "This pair was recorded in local mode, where both apps are rule-based stand-ins. " +
+        "It shows the data mechanics, not model evidence. A live AWS run records its own " +
+        "version of this pane, and that one wins whenever it exists."));
+    add(root, n);
+  }
+  if (d.capture_error) {
+    add(root, absent("This record is partial", [
+      "The capture hit an error and saved what it had: " + d.capture_error,
+      "Fields below may be missing. Nothing has been filled in for them."
+    ]));
+  }
+
+  const t = d.ticket || {};
+  if (t.transcript) add(root, el("div", "quote", "\u201c" + t.transcript + "\u201d"));
+  add(root, kv([
+    ["Product", d.product_id + (t.product_name ? "  \u00b7  " + t.product_name : "")],
+    ["Ticket", (t.ticket_id || "") + (t.channel ? "  \u00b7  " + t.channel : "") +
+               (t.intent ? "  \u00b7  " + t.intent : "")],
+    ["Customer", (t.customer_tier || "") +
+                 (t.repeat_contact_count !== undefined
+                   ? ", contact #" + t.repeat_contact_count : "")],
+    ["Recorded", (d.ts || "") + (d._file ? "  \u00b7  " + d._file : "")]
+  ]));
+
+  const later = laterVersion(d);
+  const grid = el("div", "grid-2");
+  grid.style.marginTop = "20px";
+  add(grid, divergencePane(d.left || {}, later), divergencePane(d.right || {}, later));
+  add(root, grid);
+
+  const note = divergenceNote(d);
+  const box = el("div", "notice");
+  box.style.marginTop = "18px";
+  add(box, el("span", "t", note.t), el("div", null, note.body));
+  add(root, box);
+}
+
+/* ---------------------------------------------------------------------------
+   Beat 3: the evaluation gate.
+
+   Every field comes from a `gate` moment, which both modes write: `governed.propose()`
+   locally and `aws_run.eval_gate()` on the AWS run's measured scores. Scores arrive
+   pre-formatted as `score_fmt`, so nothing here divides or rounds.
+
+   `enforced` is read and rendered, never assumed. This beat previously sent the audience
+   to open an evaluation job that does not exist in AWS mode, which was the worst kind of
+   wrong: an instruction to go verify something unverifiable.
+   --------------------------------------------------------------------------- */
+function latestGate() {
+  const rows = MOMENTS.gate || [];
+  if (!rows.length) return null;
+  return rows.slice().sort((a, b) =>
+    String(b.ts || "").localeCompare(String(a.ts || "")))[0];
+}
+
+function renderGate(root) {
+  const g = latestGate();
+  add(root, el("div", "section-label", "The gate, consumer by consumer"));
+  if (!g) {
+    add(root, absent("No gate record in this feed", [
+      "This pane renders a gate outcome (demo_capture.capture_gate): every consumer " +
+      "scored against the proposed version before anything adopts it.",
+      "Notebook 05 writes one in Step 7b; notebook 01 writes one in local mode.",
+      "Feed mode: " + FEED.mode + "."
+    ]));
+    return;
+  }
+  if (g.capture_error) {
+    add(root, absent("This gate record is partial", [
+      "The capture hit an error and saved what it had: " + g.capture_error
+    ]));
+  }
+
+  add(root, kv([
+    ["Proposed version", g.proposed_version || "(not recorded)"],
+    ["Threshold", g.threshold_fmt || ""],
+    ["Decision", g.decision === "clean"
+        ? "clean, no consumer below the threshold"
+        : "flagged " + (g.flagged || []).join(", ")],
+    ["Recorded", (g.ts || "") + (g._file ? "  \u00b7  " + g._file : "")]
+  ]));
+
+  const ul = el("ul", "findings");
+  (g.results || []).forEach(r => {
+    const li = el("li");
+    // PASS / FLAG, from the record's own boolean. The gate decided; this renders it.
+    add(li, el("span", "mark " + (r.passed ? "good" : "bad"), r.passed ? "PASS" : "FLAG"));
+    const body = el("div");
+    add(body, el("div", null,
+      (r.consumer || "") + "  \u00b7  " + (r.metric || "") + "  " + (r.score_fmt || "")));
+    if (r.detail) add(body, el("div", "detail", r.detail));
+    add(li, body);
+    add(ul, li);
+  });
+  add(root, ul);
+
+  /* What the gate did, and what the release then changed.
+   *
+   * Four states, all read off the record: it held and was released, it held and is still
+   * waiting, promotion acted on it without a hold, or it did not block at all. The last
+   * one gets the amber treatment, because the difference between evaluating and blocking
+   * is the whole distance between this beat being true and being a slide.
+   */
+  const headline = g.held
+    ? (g.approved ? "This gate held the rollout, then it was released"
+                  : "This gate is holding the rollout")
+    : (g.enforced ? "Promotion acted on this gate" : "This gate did not block");
+  const n = el("div", "notice" + (g.held || g.enforced ? "" : " illustrative"));
+  n.style.marginTop = "16px";
+  add(n, el("span", "t", headline),
+    el("div", null, g.enforcement_note ||
+      (g.enforced
+        ? "Promotion remediated the consumers this gate flagged."
+        : "The gate evaluated and recorded its decision. It did not stop the promotion.")));
+  add(root, n);
+
+  if (g.held && !g.approved) {
+    add(root, absent("No governed pass was recorded for this gate", [
+      "The run stopped at the gate and nothing approved it, so the consumers were never " +
+      "handed the new version. This is the correct record for that run.",
+      "Notebook 05 Step 7c is the approval. Run it, then re-export the feed."
+    ]));
+  }
+
+  const actions = g.actions || [];
+  if (actions.length) {
+    add(root, el("div", "section-label", "What the release changed"
+      + (g.approved_by ? ", approved by " + g.approved_by : "")));
+    const ul = el("ul", "findings");
+    actions.forEach(a => {
+      const li = el("li");
+      // Every row is read from the record. `remediated` was derived by comparing the
+      // version each consumer read before and after, so "no change" is a measured
+      // no-op rather than a gap, and the two cannot disagree on screen.
+      add(li, el("span", "mark " + (a.remediated ? "good" : "partial"),
+                 a.remediated ? "FIXED" : "\u2014"));
+      const body = el("div");
+      add(body, el("div", null, (a.consumer || "") + "  \u00b7  "
+        + (a.from_version || "?") + " \u2192 " + (a.to_version || "?")
+        + "  \u00b7  " + (a.action || "")));
+      const why = [];
+      if (a.flagged) why.push("flagged by the gate");
+      if (a.reason) why.push(a.reason);
+      if (why.length) add(body, el("div", "detail", why.join("; ")));
+      add(li, body);
+      add(ul, li);
+    });
+    add(root, ul);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Beat 1 fallback: pair a knowledge base answer with a triage route.
+
+   Used only when no run wrote a `divergence` record. The governed class is whatever the
+   knowledge base answered, because the KB reads the governed product. The stale route is
+   then the triage record whose snapshot stated a DIFFERENT class. Both sides are read off
+   the records; neither is labelled by hand, and if either is missing the beat says so.
+   --------------------------------------------------------------------------- */
+function beat1Pair() {
+  const diverged = TRIAGE_PAIRS.filter(d => d.classes_differ);
+  if (!diverged.length) {
+    return { reason: TRIAGE_PAIRS.length
+      ? "No ticket was routed from two different snapshot classes. " + TRIAGE_PAIRS.length +
+        " triage record(s) exist, but every snapshot agreed, so there is no divergence to show."
+      : "No triage records were captured." };
+  }
+  for (const d of diverged) {
+    const cat = (MOMENTS.catalog || []).find(c => c.product_id === d.product_id);
+    if (!cat) continue;
+    const governedClass = (cat.answer || {}).return_class || "";
+    const stale = d.routes.find(r => r.return_class && r.return_class !== governedClass);
+    if (stale) return { div: d, catalog: cat, stale: stale, governedClass: governedClass };
+  }
+  return { reason: "Triage divergence was captured for " +
+      diverged.map(d => d.product_id).join(", ") +
+      ", but no knowledge base answer was captured for the same product, so there is " +
+      "only one side of the comparison." };
+}
+
+/* ---------------------------------------------------------------------------
+   Scenes
+   --------------------------------------------------------------------------- */
+const SCENES = [];
+
+/* ---- Beat 1 ---- */
+SCENES.push({
+  tab: "1 \u00b7 The problem",
+  title: "Same product. Two answers. At the same time.",
+  // The apps are named by the record, not by this lede: the AWS run pairs chat with the
+  // refund agent, the fallback pairs chat with triage, and a lede that hard-coded either
+  // pair would caption the wrong screen.
+  lede: "Two applications answer the same customer about the same product, and each one " +
+        "reads its own stored copy of the product data. Neither is broken. They disagree " +
+        "because they are not reading the same thing.",
+  render(root) {
+    const d = beat1Divergence();
+    if (d) {
+      renderDivergence(root, d);
+    } else {
+      const p = beat1Pair();
+      if (p.reason) {
+        add(root, absent("Beat 1 has no paired records", [
+          "No run recorded a divergence (demo_capture.capture_divergence), which is the " +
+          "artifact this beat is built from: one product, both apps, both answers.",
+          "The fallback pairs a knowledge base answer with a triage route for the same " +
+          "product instead, and that is not available either. " + p.reason,
+          "A divergence is written by notebook 05's current-state pass when its two apps " +
+          "disagree, and by notebook 00 in local mode.",
+          // Counts come from the run, not from what survived the size cap. Reporting the
+          // trimmed length would understate the run and could say "catalog 0" about a
+          // pass that captured 258.
+          "Feed mode: " + FEED.mode + ". Records: divergence " + momentCount("divergence") +
+          ", catalog " + momentCount("catalog") +
+          ", triage " + momentCount("triage") + "." +
+          ((FEED.mode_mismatch || []).length
+            ? " A further " + FEED.mode_mismatch.length + " record(s) in this state dir were " +
+              "made in another mode and were excluded, so they cannot be shown here."
+            : "")
+        ]));
+      } else {
+        renderTriagePair(root, p);
+      }
+    }
+    // The fragmented column only. This beat is the problem; the arrows belong to Beat 5.
+    add(root, el("div", "section-label", "Measured across the sample, in this state"));
+    add(root, add(el("div", "figs"),
+      figure("answer_consistency", { phase: "current" }),
+      figure("triage_affected_acc", { phase: "current" }),
+      figure("source_copy_count", { phase: "current" })));
+  }
+});
+
+/** Beat 1's fallback rendering: a KB answer beside the triage route that disagreed. */
+function renderTriagePair(root, p) {
+  const t = p.div.ticket || {};
+  if (t.transcript) {
+    add(root, el("div", "quote", "\u201c" + t.transcript + "\u201d"));
+  }
+  add(root, kv([
+    ["Product", p.div.product_id + (t.product_name ? "  \u00b7  " + t.product_name : "")],
+    ["Ticket", p.div.ticket_id + (t.channel ? "  \u00b7  " + t.channel : "") +
+               (t.intent ? "  \u00b7  " + t.intent : "")],
+    ["Customer", (t.customer_tier || "") +
+                 (t.repeat_contact_count !== undefined ? ", contact #" + t.repeat_contact_count : "")]
+  ]));
+
+  const grid = el("div", "grid-2");
+  grid.style.marginTop = "20px";
+
+  /* Chat: reads the governed product through the managed knowledge base. */
+  const a = p.catalog.answer || {};
+  const chat = el("div", "panel good");
+  add(chat,
+    el("h2", null, "Chat assistant"),
+    el("div", "backend", "Amazon Bedrock managed knowledge base"),
+    el("div", "reads good", "reading the governed product"),
+    // The verdict is rendered in neutral ink, here and in the triage pane. Colouring
+    // it green or red would have this screen saying which answer is correct, and that
+    // is the scoreboard's job, not the console's. Colour encodes which data the app
+    // read -- the one thing this screen can show without grading.
+    el("div", "verdict", a.refund_eligible ? "Returnable" : "Not returnable"),
+    el("div", "verdict-sub", p.catalog.question || ""),
+    kv([
+      ["return_class", a.return_class || "(none read)"],
+      ["read how", a.answer_how || ""],
+      ["source version", a.source_version || ""],
+      ["citations", p.catalog.citation_count]
+    ]));
+  const cite = (p.catalog.citations || []).find(c => c.is_governed_version) ||
+               (p.catalog.citations || [])[0];
+  const chatFrom = el("div", "readfrom");
+  add(chatFrom, el("span", "label", "Grounded in"));
+  if (cite && cite.source_uri) {
+    add(chatFrom, el("span", "uri", cite.source_uri));
+    // Not a "line": it is the first 160 characters of a chunk, which can start mid-record.
+    if (cite.snippet) {
+      add(chatFrom, el("span", "uri", "first 160 characters of that passage: " + cite.snippet));
+    }
+  } else {
+    add(chatFrom, el("span", "uri", "no source uri was returned by retrieve"));
+  }
+  add(chatFrom, el("span", "uri", "artifact: " + p.catalog._file));
+  add(chat, chatFrom);
+
+  /* Triage: reads the app's own snapshot. */
+  const s = p.stale;
+  const tri = el("div", "panel bad");
+  add(tri,
+    el("h2", null, "Ticket triage"),
+    el("div", "backend", "Amazon SageMaker AI real-time endpoint"),
+    el("div", "reads bad", "reading its own private copy"),
+    el("div", "verdict", s.queue || "(no queue read)"),
+    el("div", "verdict-sub", s.decided
+        ? "Routed as " + (s.priority || "") + ", citing " + (s.policy_citation || "")
+        : "The model's answer could not be read: " + (s.parse_reason || "unknown")),
+    kv([
+      ["return_class in its snapshot", s.return_class || "(none)"],
+      ["governed return_class", p.governedClass || "(none)"],
+      ["endpoint", s.endpoint_name || "(not recorded)"]
+    ]));
+  const triFrom = el("div", "readfrom");
+  add(triFrom, el("span", "label", "Routed from this description"));
+  add(triFrom, el("span", "uri", s.description || "(no description in the snapshot)"));
+  add(triFrom, el("span", "uri", "artifact: " + s.file));
+  add(tri, triFrom);
+
+  add(grid, chat, tri);
+  add(root, grid);
+
+  const why = el("div", "notice");
+  why.style.marginTop = "18px";
+  add(why, el("span", "t", "Why they disagree"));
+  add(why, el("div", null,
+    "The knowledge base answered \u201c" + (a.return_class || "?") + "\u201d because it read the " +
+    "governed product. Triage answered \u201c" + s.queue + "\u201d because its own copy still said " +
+    "\u201c" + s.return_class + "\u201d. One product, two stored versions, two confident answers. " +
+    "Neither app can tell that the other exists."));
+  add(root, why);
+}
+
+/* ---- Beat 2 ---- */
+SCENES.push({
+  tab: "2 \u00b7 Governed update",
+  title: "One product. One owner. One action to publish.",
+  lede: "The data product owner publishes the rewritten descriptions once. Every consumer " +
+        "subscribes to that one product instead of keeping a copy, so there is no second " +
+        "version left to drift.",
+  render(root) {
+    add(root, findingSection(
+      "The architecture change, as recorded",
+      findingsFor("source_copies").concat(findingsFor("freshness_coordination")),
+      "notebooks 00 and 01"));
+
+    add(root, el("div", "section-label", "Proof that a consumer read the governed version"));
+    const cats = MOMENTS.catalog || [];
+    const governed = cats.filter(c => c.cited_governed);
+    if (!cats.length) {
+      add(root, absent("No knowledge base answers were captured", [
+        "This pane shows the source uri the retrieve API actually returned for an answer.",
+        "Captured by apps.chat_answer_kb in notebook 05. Local mode does not call it.",
+        "Feed mode: " + FEED.mode + "."
+      ]));
+    } else {
+      const c = governed[0] || cats[0];
+      const panel = el("div", "panel");
+      add(panel,
+        el("h2", null, "Retrieved source"),
+        el("div", "backend", "Product " + c.product_id + "  \u00b7  " +
+           c.citation_count + " passage(s) returned  \u00b7  " +
+           (c.cited_governed ? "carries the governed version marker"
+                             : "no governed version marker in any citation")));
+      /* One passage, then a count.
+       *
+       * This listed the top four, each labelled as a source, which read as four sources
+       * grounding one answer. They are chunks of one file: `source_uri` names the file a
+       * chunk came from, so the same uri repeats and looks like a bug. Measured on a real
+       * record, 18 of 19 passages came from product_descriptions.jsonl, and the scores
+       * fell off a cliff after the second one, from 0.89 to 0.44.
+       *
+       * The claim on this screen is about the version prefix in the uri, not about a
+       * ranking, so it needs one passage anyone can read and an honest count of the rest.
+       */
+      const cits = c.citations || [];
+      const top = cits[0];
+      if (top) {
+        const row = el("div", "readfrom");
+        add(row, el("span", "label", "Top-ranked passage"
+          + (top.is_governed_version ? ", from the governed version"
+                                     : ", no governed version marker")
+          + (top.score_fmt ? "  \u00b7  score " + top.score_fmt : "")));
+        add(row, el("span", "uri", top.source_uri || "(no uri returned)"));
+        // Named as a window, because that is what it is: `demo_capture` keeps the first
+        // 160 characters of the passage. Chunks straddle records in the source jsonl, so
+        // one often starts mid-record and names a different product than the question
+        // did. Unlabelled, that reads as a wrong answer instead of a chunk boundary.
+        if (top.snippet) {
+          add(row, el("span", "uri", "first 160 characters of that passage: " + top.snippet));
+        }
+        add(panel, row);
+      }
+      const rest = cits.slice(1);
+      if (rest.length) {
+        // Counted off the records, not asserted, so a passage from outside the governed
+        // prefix shows up here instead of being folded into a reassuring total.
+        const governedRest = rest.filter(x => x.is_governed_version).length;
+        const ver = (c.answer || {}).source_version;
+        const line = el("div", "readfrom");
+        add(line, el("span", "label", "The rest of the retrieval"));
+        add(line, el("span", "uri", rest.length + " more passage(s) returned, "
+          + (governedRest === rest.length
+              ? "every one from the governed" + (ver ? " " + ver : "") + " prefix"
+              : governedRest + " of them from the governed prefix")
+          + ". Chunks of the same file repeat the same uri."));
+        add(panel, line);
+      }
+      add(root, panel);
+      add(root, el("div", "notice", "Shown because the prefix in that uri is the version an " +
+        "app can be held to. A copy has no version anyone can check."));
+      add(root, add(el("div", "figs"), figure("source_copy_count")));
+    }
+
+    add(root, el("div", "section-label", "Look at it in the catalog"));
+    add(root, handoff(
+      "SageMaker Unified Studio",
+      "The published product has a real page. Switch to it here rather than taking this screen's word for it.",
+      [
+        "Open SageMaker Unified Studio, sign in to the domain, and open the project notebook 04 published into.",
+        "Go to `Discover`, then `Catalog`, and search for `AnyCompany Support Data Product`.",
+        "Check the five member assets in the one product: three S3 object collections (`product_descriptions`, `support_tickets`, `return_policies`) and two Glue tables (`triage_labels`, `customer_profiles`).",
+        "Check each asset is marked `managed`. That is what turns a subscription into real access.",
+        "Check the project is listed as a subscriber, because the notebook subscribed itself."
+      ]));
+  }
+});
+
+/* ---- Beat 3 ---- */
+SCENES.push({
+  tab: "3 \u00b7 The gate",
+  title: "Evaluation measures the drift before rollout.",
+  lede: "Publishing a new version re-scores every consumer against it first. The gate " +
+        "reads the accuracy drop and flags the workloads it affects, so the choice to " +
+        "retrain or accept the delta is made on purpose and on the record. Whether that " +
+        "flag also stops the rollout is stated below, per run, rather than implied.",
+  render(root) {
+    renderGate(root);
+    add(root, findingSection("How drift surfaced, before and after",
+                             findingsFor("drift_detection"), "notebooks 00 and 01"));
+    add(root, el("div", "section-label", "What the gate measured"));
+    add(root, add(el("div", "figs"),
+      figure("drift_detection_time"),
+      figure("triage_affected_acc", { name: "Triage accuracy on the affected tickets" }),
+      figure("triage_overall_acc"),
+      figure("refund_accuracy"),
+      figure("refund_wrongly_approved")));
+
+    const prov = ROWS["answer_provenance"];
+    add(root, el("div", "section-label", "Were those answers actually read from the model?"));
+    if (prov) {
+      add(root, add(el("div", "figs"), figure("answer_provenance")));
+      add(root, el("div", "notice", "The share of the accuracy rows above that was read out " +
+        "of the model's own output. An answer that could not be read is counted as a miss, " +
+        "never filled in from the correct answer, so this number qualifies every other " +
+        "number on this screen."));
+    } else {
+      add(root, el("div", "notice", "No provenance record in this feed. The provenance rate " +
+        "is recorded only by the AWS run, where answers come from a model. Feed mode: " +
+        FEED.mode + "."));
+    }
+
+    renderGate(root);
+  }
+});
+
+/* ---- Beat 4 ---- */
+SCENES.push({
+  tab: "4 \u00b7 Cost levers",
+  title: "Three levers, attached where the serving path allows them.",
+  lede: "Prompt caching for a stable reused prefix, batch inference for latency-tolerant " +
+        "ticket classification, a smaller model for the high-volume task. They compound " +
+        "operationally, not arithmetically: governed prompts make caching measurable, " +
+        "governed evaluation data makes a smaller model safe to adopt.",
+  render(root) {
+    add(root, el("div", "section-label", "Measured per day"));
+    add(root, add(el("div", "figs"),
+      figure("cache_hit_ratio"), figure("daily_tokens"), figure("daily_cost")));
+
+    add(root, illustrative(
+      "Cost figures are illustrative. They apply published price ratios to measured token " +
+      "counts and are not live pricing. The token counts are measured; the dollar amounts " +
+      "are what those counts would cost at the rates in the demo's config."));
+
+    add(root, el("div", "section-label", "What each lever contributed"));
+    const g = el("div", "grid-3");
+    const cache = el("div", "panel");
+    add(cache, el("h2", null, "Prompt caching"),
+      el("div", "backend", "Amazon Bedrock, stable system prefix"),
+      el("div", null, "The cached prefix has to clear the model's minimum cacheable " +
+        "length or nothing is ever read back. Measured hit ratio is the figure above; " +
+        "the first call pays a write premium and later calls pay the read discount."));
+    const batch = el("div", "panel");
+    add(batch, el("h2", null, "Batch inference"),
+      el("div", "backend", "Amazon Bedrock batch, overnight triage"),
+      el("div", null, "Ticket classification tolerates latency, so it runs as a batch job. " +
+        "The token counts behind the figures above were measured from a completed job, " +
+        "not assumed from a profile."));
+    const distil = el("div", "panel");
+    add(distil, el("h2", null, "A smaller model"),
+      el("div", "backend", "Amazon Bedrock model customization"),
+      el("div", null, "Distillation is submitted as a job and its plan is shown, but the " +
+        "custom model is not served here: using one requires Provisioned Throughput. " +
+        "The cost comparison on this screen measures the student base model, so it is a " +
+        "real measurement of a smaller model rather than a claim about the distilled one."));
+    add(g, cache, batch, distil);
+    add(root, g);
+
+    add(root, el("div", "section-label", "Look at the job"));
+    add(root, handoff(
+      "The batch job",
+      "The batch numbers come from a job that ran. Open it rather than trusting the tile.",
+      [
+        "Open the Amazon Bedrock console, go to `Batch inference`, and open the job notebook 06 recorded.",
+        "Check the record count and the completed status, then compare the token totals with the figures above."
+      ]));
+  }
+});
+
+/* ---- Beat 5 ---- */
+SCENES.push({
+  tab: "5 \u00b7 Scorecard",
+  title: "Numbers, not claims.",
+  lede: "Every row below was written by code that ran. The left column is the fragmented " +
+        "world, the right column is the one governed product serving all three consumers.",
+  render(root) {
+    const tbl = el("table", "board");
+    const thead = el("thead");
+    const hr = el("tr");
+    ["Metric", "Current (fragmented)", "Governed (one source)", ""].forEach(h => add(hr, el("th", null, h)));
+    add(thead, hr);
+    add(tbl, thead);
+    const tb = el("tbody");
+    FEED.scoreboard.rows.forEach(r => {
+      // Colour follows evidence's own note, not the column. Painting the governed column
+      // green unconditionally would render a REGRESSION as a success, and a row that did
+      // not move (100% to 100%) would show its unchanged current value in red.
+      const note = r.note || "";
+      let curCls = "n", govCls = "n";
+      if (note.startsWith("improved")) { curCls = "n was"; govCls = "n now"; }
+      else if (note.startsWith("regressed")) { govCls = "n was"; }
+      const tr = el("tr");
+      add(tr, el("td", null, r.label));
+      add(tr, el("td", curCls, r.current ? r.current.fmt : "\u2014"));
+      add(tr, el("td", govCls, r.governed ? r.governed.fmt : "\u2014"));
+      add(tr, el("td", "note", note));
+      add(tb, tr);
+      /* A regressed row explains itself, on the row, from the notebook's own detail.
+       *
+       * One row on this board is red, and it was "regressed -253%" with nothing beside
+       * it on a screen of green. A viewer reads that as "governance made this worse",
+       * which is not what it measures, and the explanation existed in the feed the whole
+       * time: `detail` is written by `aws_run._cost_detail` from the measured tokens.
+       * The table rendered label, two figures and the note, and dropped it.
+       *
+       * Only regressed rows, because they are the ones whose numbers raise a question
+       * the other columns cannot answer. Keyed off evidence's own note, so any future
+       * regression explains itself without this code naming a metric.
+       */
+      const why = note.startsWith("regressed")
+        && ((r.governed && r.governed.detail) || (r.current && r.current.detail));
+      if (why) {
+        const sub = el("tr", "why");
+        const cell = el("td", "note", why);
+        cell.colSpan = 4;
+        add(sub, cell);
+        add(tb, sub);
+      }
+    });
+    add(tbl, tb);
+    add(root, tbl);
+
+    add(root, findingSection("The data architecture behind the numbers",
+                             FEED.scoreboard.findings, "notebooks 00 to 02"));
+
+    add(root, el("div", "section-label", "Five decisions to take home"));
+    const n = el("div", "notice");
+    const ul = el("ul");
+    ["Who owns the data product.",
+     "What belongs in retrieval, and what belongs in weights.",
+     "Which task warrants distillation.",
+     "Which workloads move to batch.",
+     "Which business metrics define success."].forEach(x => add(ul, el("li", null, x)));
+    add(n, ul);
+    add(root, n);
+
+    add(root, illustrative(
+      "Cost rows are illustrative, derived from measured token counts and published price " +
+      "ratios. Correctness, consistency, token volume and drift detection time are measured."));
+  }
+});
+
+/* ---------------------------------------------------------------------------
+   Chrome: rehearsal banner, provenance bar, navigation
+   --------------------------------------------------------------------------- */
+function renderRehearsal() {
+  const bar = document.getElementById("rehearsal");
+  const modes = FEED.scoreboard.modes || [];
+  const localOnly = FEED.mode === "local" || (modes.length === 1 && modes[0] === "local");
+  const excluded = (FEED.mode_mismatch || []).length;
+  if (!localOnly) {
+    if (modes.length > 1) {
+      bar.hidden = false;
+      bar.textContent = "Mixed-mode feed. Records were made in: " + modes.join(", ") +
+        ". Figures from a local rehearsal and figures from a live AWS run are on the same board.";
+    } else if (excluded) {
+      // Not a warning about this run: the state dir simply also holds records the
+      // credential-free tests wrote. Said out loud so an empty beat is explainable.
+      bar.hidden = false;
+      bar.textContent = excluded + " record(s) in this state dir were made in another " +
+        "mode and are not shown. They come from the credential-free test modules, not " +
+        "from this run. Every pane below is mode " + FEED.mode + ".";
+    }
+    return;
+  }
+  bar.hidden = false;
+  bar.appendChild(el("b", null, "Rehearsal, local mode."));
+  let text = " These figures exercise the data mechanics with rule-based stand-ins. " +
+             "They are not model evidence.";
+  // Only claim the panes are empty when they actually are. The banner used to say it
+  // unconditionally, which made it wrong on any feed that did carry captured moments.
+  const captured = Object.values(MOMENTS).reduce((n, list) => n + list.length, 0);
+  text += captured
+    ? " " + captured + " demo moment(s) were captured, so the app panes show real records."
+    : " No app backend was called, so the app panes have no records to show.";
+  bar.appendChild(document.createTextNode(text));
+}
+
+/**
+ * One line of provenance, and only what a reader of this page can act on.
+ *
+ * The evidence and moments directories used to be printed in full. Two absolute paths
+ * wrapped the footer onto three rows for information nobody in the room can use: a path
+ * on the presenter's laptop is not checkable by an audience, and anyone auditing the
+ * file has the state dir already. The claim those paths were carrying is better served
+ * inside the beats, which name their own artifacts -- divergence.P-10494.json on Beat 1,
+ * the full governed s3 uri on Beat 2, gate.v2.json on Beat 3.
+ *
+ * What stays is what changes how you read the board: which mode produced it, when, and
+ * anything that was set aside or rewritten.
+ */
+function renderProvenance() {
+  const f = document.getElementById("prov");
+  const items = [
+    ["mode", FEED.mode + (FEED.namespace ? " / " + FEED.namespace : "")],
+    ["exported", FEED.generated_at],
+    ["schema", "v" + FEED.schema]
+  ];
+  if ((FEED.read_errors || []).length) {
+    items.push(["unreadable artifacts", String(FEED.read_errors.length)]);
+  }
+  if ((FEED.mode_mismatch || []).length) {
+    items.push(["excluded, other mode", String(FEED.mode_mismatch.length)]);
+  }
+  /* A redacted copy says so here, in the provenance bar, not in a banner over the
+   * first beat. The disclosure still has to exist: Beat 2's claim is that the version
+   * prefix in a source uri is something an app can be held to, which invites checking
+   * it, and a rewritten uri does not resolve. The footer is where this board already
+   * states where its numbers came from, so it is the right shelf for "and these
+   * identifiers were changed" -- present for anyone who looks, and not on screen
+   * during the beat itself. Only rules that changed something appear, so an
+   * unredacted build shows nothing at all.
+   */
+  const redacted = (FEED.redacted || []).filter(r => r.occurrences > 0);
+  if (redacted.length) {
+    // Short enough for one line, and it still carries the part that matters: what was
+    // rewritten, and that a uri on this page therefore cannot be looked up. The counts
+    // stay in the feed for anyone reading the file rather than the screen.
+    items.push(["redacted",
+      redacted.map(r => r.what + " \u2192 " + r.replaced_with).join(", ")
+      + ", so source uris will not resolve"]);
+  }
+  items.forEach(([k, v], i) => {
+    if (i) add(f, el("span", "sep", "\u00b7"));
+    add(f, el("span", "k", k + " "), el("span", "mono", v));
+  });
+}
+
+let current = 0;
+function show(i) {
+  current = (i + SCENES.length) % SCENES.length;
+  const s = SCENES[current];
+  const root = document.getElementById("scene");
+  root.textContent = "";
+  // No kicker above the title. The highlighted nav tab already says which screen
+  // this is, and "Beat" is the script's word for a narrative unit, not the
+  // audience's. The title is the first thing the eye should land on.
+  add(root, el("h1", null, s.title), el("p", "lede", s.lede));
+  s.render(root);
+  document.querySelectorAll("#nav button").forEach((b, j) =>
+    b.setAttribute("aria-current", j === current ? "true" : "false"));
+  document.querySelector("main").scrollTop = 0;
+}
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  SCENES.forEach((s, i) => {
+    const b = el("button", null, s.tab);
+    b.addEventListener("click", () => show(i));
+    add(nav, b);
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { show(current + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { show(current - 1); e.preventDefault(); }
+  else if (e.key >= "1" && e.key <= String(SCENES.length)) { show(Number(e.key) - 1); }
+});
+
+renderRehearsal();
+renderProvenance();   // carries the redaction disclosure, when there is one
+renderNav();
+show(0);
+</script>
+</body>
+</html>
