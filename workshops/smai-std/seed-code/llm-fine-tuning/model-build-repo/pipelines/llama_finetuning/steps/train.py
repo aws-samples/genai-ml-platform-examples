@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Training utilities for LLaMA fine-tuning.
-Note: Actual training is handled by SageMaker TrainingStep with JumpStartEstimator.
+Note: Actual training is handled by a SageMaker TrainingStep built from a JumpStart ModelTrainer.
 This file contains utility functions for training-related operations.
 """
 

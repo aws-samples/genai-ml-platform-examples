@@ -5,7 +5,7 @@ On-demand training jobs do not fail when a GPU type has no free capacity. They
 wait in Pending ("Preparing the instances for training") until capacity frees
 up, which can take hours. That status message is the same as for a normal
 start, so starvation can only be detected by time. Native InstancePreferences
-is not available for JumpStart estimators in SageMaker Python SDK v2, and the
+is not available for JumpStart training in SageMaker Python SDK v2 or v3, and the
 JumpStart training artifacts depend on the instance family, so the fallback
 happens here instead.
 
