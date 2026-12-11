@@ -13,7 +13,7 @@ with open("README.md", "r") as f:
     readme = f.read()
 
 required_packages = [
-    "sagemaker>=2.200.0",
+    "sagemaker>=3.31,<4",
     "boto3>=1.28.0",
     "mlflow>=2.8.0",
 ]
